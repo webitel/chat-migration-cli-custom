@@ -23,7 +23,7 @@ const (
 // Message maps to im_message.messages
 type Message struct {
 	ID          uuid.UUID           `json:"id" db:"id"`
-	DomainID    int32               `json:"domain_id" db:"domain_id"`
+	DomainID    int                 `json:"domain_id" db:"domain_id"`
 	ThreadID    uuid.UUID           `json:"thread_id" db:"thread_id"`
 	SenderID    uuid.UUID           `json:"sender_id" db:"sender_id"`
 	MemberID    uuid.UUID           `json:"member_id" db:"member_id"`

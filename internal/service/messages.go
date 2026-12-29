@@ -696,7 +696,7 @@ func (c *Converter) buildMessage(threadID, senderID, memberID uuid.UUID, oldMsg 
 		Metadata:  buildMetadata(body),
 		CreatedAt: oldMsg.CreatedAt,
 		UpdatedAt: updatedAt,
-		DomainID:  int32(domainID),
+		DomainID:  domainID,
 	}
 	if oldMsg.Content != nil && oldMsg.Content.Keyboard != nil {
 		newMsg.Interactive = &modelnew.MessageInteractive{
