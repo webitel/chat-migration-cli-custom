@@ -152,9 +152,9 @@ func run(cfg config, log *slog.Logger) error {
 // printVersion prints version and local build information and exits without
 // touching configuration or any database.
 func printVersion() {
-	fmt.Printf("chat-migration-cli-custom %s\n", buildinfo.Full())
-	fmt.Printf("commit: %s\n", buildinfo.GitCommit)
-	fmt.Printf("built: %s\n", buildinfo.BuildTime)
+	_, _ = fmt.Printf("chat-migration-cli-custom %s\n", buildinfo.Full())
+	_, _ = fmt.Printf("commit: %s\n", buildinfo.GitCommit)
+	_, _ = fmt.Printf("built: %s\n", buildinfo.BuildTime)
 }
 
 // runInitMode creates the tables required to run a migration in the new DB.
