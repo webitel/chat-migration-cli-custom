@@ -119,3 +119,41 @@ func (s *ThreadStore) FindLiveDirectThreads(ctx context.Context, tx pgx.Tx, pair
 
 	return found, nil
 }
+
+func (s *ThreadStore) InitBotControl(ctx context.Context, tx pgx.Tx, dialogs []*newmodel.ThreadDialog) error {
+	var (
+		threadIDs = make([]uuid.UUID, 0, len(dialogs))
+		botIDs    = make([]uuid.UUID, 0, len(dialogs))
+	)
+
+	for _, dialog := range dialogs {
+		if !dialog.IsBot {
+			continue
+		}
+
+		threadIDs = append(threadIDs, dialog.ThreadID)
+		botIDs = append(botIDs, dialog.ID)
+	}
+
+	if len(botIDs) == 0 {
+		return nil
+	}
+
+	_, err := tx.Exec(ctx, `
+		WITH pushed AS (
+			INSERT INTO im_thread.bot_control_stack (thread_id, member_id, position)
+			SELECT thread_id, member_id, 0
+			FROM unnest($1::uuid[], $2::uuid[]) AS o(thread_id, member_id)
+			RETURNING thread_id, member_id
+		)
+		UPDATE im_thread.thread t
+		SET owner_bot_id = p.member_id,
+		    bot_controller_id = p.member_id
+		FROM pushed p
+		WHERE t.id = p.thread_id`, threadIDs, botIDs)
+	if err != nil {
+		return annotatePgError(err)
+	}
+
+	return nil
+}
