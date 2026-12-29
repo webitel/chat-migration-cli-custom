@@ -41,10 +41,11 @@ WHERE c.type = :portal_client_type`
 	// since target db already carries organic post-cutover activity --
 	// instead they check, for every contact regardless of type, whether it
 	// has a matching contact_setting row (LEFT JOIN + FILTER, not a separate
-	// COUNT(*) per table). migration_count is unchanged from Full: it already
-	// requires a real, existing, portal-typed contact via its JOIN, since
-	// chat_migration alone can't tell this step's rows apart from
-	// clients_to_contacts' rows in the same session.
+	// COUNT(*) per table). migration_count is scoped by the portal issuer, not
+	// by contact type: a client may resolve to a contact the new system already
+	// created under the same issuer with another type. The JOIN still requires
+	// the contact to exist, and the issuer keeps out clients_to_contacts' rows
+	// of the same session.
 	portalReconSyncTargetSQL = `
 SELECT
     COUNT(*) AS "target.target_count",
@@ -55,7 +56,7 @@ SELECT
         JOIN im_contact.contact c3 ON c3.id = cm.new_id
         WHERE cm.entity_type = 'client_contact'
           AND cm.session_id = :session_id
-          AND c3.type = :portal_client_type
+          AND c3.issuer_id = :portal_issuer_id
     ) AS "target.migration_count"
 FROM im_contact.contact c
 LEFT JOIN im_contact.contact_setting cs ON cs.contact_id = c.id`
@@ -80,9 +81,8 @@ var portalReconChecks = []ReconciliationCheck{
 // target db already carries data unrelated to migration (organic post-cutover
 // activity), so source_count can't be compared against the full
 // im_contact.contact/contact_setting tables. migration_count still goes
-// through the migration mapping (session-scoped), same query as Full; the
-// contact/contact_setting invariant is type- and session-independent
-// (target_count = setting_count).
+// through the migration mapping (session-scoped); the contact/contact_setting
+// invariant is type- and session-independent (target_count = setting_count).
 var portalReconSyncChecks = []ReconciliationCheck{
 	{Left: "source.source_count", Right: "target.migration_count", Op: "="},
 	{Left: "target.target_count", Right: "target.setting_count", Op: "="},
@@ -122,10 +122,10 @@ func (c *Converter) ReconcilePortalClientsToContactsSyncMode(ctx context.Context
 	}
 
 	params := map[string]any{
-		"created_from":       fromDate,
-		"created_to":         toDate,
-		"session_id":         c.sessionID,
-		"portal_client_type": c.portalClientType,
+		"created_from":     fromDate,
+		"created_to":       toDate,
+		"session_id":       c.sessionID,
+		"portal_issuer_id": c.portalChatIssuerID,
 	}
 
 	return runReconciliation(ctx, c.oldDB.Pool(), c.newDB.Pool(), portalReconSourceSQL, portalReconSyncTargetSQL, params, portalReconSyncChecks)
