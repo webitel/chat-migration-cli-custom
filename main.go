@@ -152,9 +152,9 @@ func run(cfg config, log *slog.Logger) error {
 // printVersion prints version and local build information and exits without
 // touching configuration or any database.
 func printVersion() {
-	fmt.Printf("chat-migration-cli-custom %s\n", buildinfo.Full())
-	fmt.Printf("commit: %s\n", buildinfo.GitCommit)
-	fmt.Printf("built: %s\n", buildinfo.BuildTime)
+	_, _ = fmt.Printf("chat-migration-cli-custom %s\n", buildinfo.Full())
+	_, _ = fmt.Printf("commit: %s\n", buildinfo.GitCommit)
+	_, _ = fmt.Printf("built: %s\n", buildinfo.BuildTime)
 }
 
 // runInitMode creates the tables required to run a migration in the new DB.
@@ -182,7 +182,7 @@ func runInitMode() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	newPool, err := buildPool(ctx, newDSN, int32(v.GetInt("NEW_DB_MAX_CONNS")))
+	newPool, err := buildPool(ctx, newDSN, v.GetInt32("NEW_DB_MAX_CONNS"))
 	if err != nil {
 		log.Error("new DB connection failed", "error", err)
 
@@ -285,8 +285,8 @@ func mustLoadConfig() config {
 	return config{
 		OldDBDSN:             oldDSN,
 		NewDBDSN:             newDSN,
-		OldDBConns:           int32(v.GetInt("OLD_DB_MAX_CONNS")),
-		NewDBConns:           int32(v.GetInt("NEW_DB_MAX_CONNS")),
+		OldDBConns:           v.GetInt32("OLD_DB_MAX_CONNS"),
+		NewDBConns:           v.GetInt32("NEW_DB_MAX_CONNS"),
 		StartFrom:            startFrom,
 		SingleStep:           singleStep,
 		LogLevel:             level,

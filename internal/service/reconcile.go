@@ -96,8 +96,8 @@ func evaluateReconciliationChecks(values map[string]any, checks []Reconciliation
 			op = "="
 		}
 
-		cmp, comparable := compareReconciliationValues(left, right)
-		if !comparable {
+		cmp, ok := compareReconciliationValues(left, right)
+		if !ok {
 			result.Failed = append(result.Failed, fmt.Sprintf("%s (%v) and %s (%v) are not comparable numeric values", check.Left, left, check.Right, right))
 
 			continue
